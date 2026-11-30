@@ -5,8 +5,8 @@ description = "Records beta.Decisions in a hash-chained ledger, tracks outcome o
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 dependencies = [
-    "zeta @ git+https://github.com/wking53214/interconnected_zeta@3ab587ac157e78394bb0fdc646ec9948ea9bb6ee",
-    "beta @ git+https://github.com/wking53214/interconnected_beta@af994334724692fd1cb1736fbf6496819e2f8511",
+    "zeta @ git+https://github.com/wking53214/interconnected_zeta@1e5c8cf952f2f712bf0be9ec26f5e15483f36c82",
+    "beta @ git+https://github.com/wking53214/interconnected_beta@f7e65e20791bf6f1f7639bec90e5d2a27f8dd5ee",
 ]
 
 [project.optional-dependencies]
