@@ -11,8 +11,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 # The commits the runtime dependencies install. Moving one is a reviewed change.
-EXPECTED_BETA_PIN = "af994334724692fd1cb1736fbf6496819e2f8511"
-EXPECTED_ZETA_PIN = "3ab587ac157e78394bb0fdc646ec9948ea9bb6ee"
+EXPECTED_BETA_PIN = "f7e65e20791bf6f1f7639bec90e5d2a27f8dd5ee"
+EXPECTED_ZETA_PIN = "1e5c8cf952f2f712bf0be9ec26f5e15483f36c82"
 
 
 # pyproject is read as text: tomllib needs Python 3.11 and the floor here is 3.9.
