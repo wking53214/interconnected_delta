@@ -15,6 +15,9 @@
    resolved outcomes into the four-fifths fairness screen.
 
 Run: PYTHONPATH=.:/path/to/zeta:/path/to/beta:/path/to/alpha python3 examples/full_pipeline.py
+
+Note: alpha is not a dependency of delta and pip install does not fetch it. Only this
+example imports it, so clone interconnected_alpha and put it on PYTHONPATH as above.
 """
 
 from datetime import datetime, timedelta
