@@ -1,6 +1,6 @@
 # interconnected_delta (δ)
 
-Records `beta.Decision`s in a hash-chained ledger, tracks outcome obligations, screens cohorts for disparate impact. Version `0.1.0`. Depends on ζ and β (git). Python ≥ 3.10.
+Records `beta.Decision`s in a hash-chained ledger, tracks outcome obligations, screens cohorts for disparate impact. Version `0.1.0`. Depends on β (git); ζ is also pinned, but only the tests and the example import it. Python ≥ 3.10.
 
 ## Role Within ≡TACK
 
@@ -8,7 +8,7 @@ Records `beta.Decision`s in a hash-chained ledger, tracks outcome obligations, s
 - **Authority matrix.** Evidence generation (the chain, exports, receipts) and evidence verification of its own chain (`verify_chain_integrity`, `verify_export`, `reconcile`). It does not define policy, enforce, authorize or authenticate. Signing is a hook only (`delta.signing`), so no signatures are made here; signed checkpoints can be published to an outside anchor (`delta.anchor`).
 - **Owns.** The ledger, the file store and checkpoint store, obligations and the fairness screen.
 - **Does not own.** Detection (alpha), locks (zeta), decisions (beta), the orchestrator's own ledgers, production custody (sentinel_os), or independent observation of outcomes.
-- **Depends on.** `zeta` and `beta`, pinned by git commit. CNS is optional.
+- **Depends on.** `beta`, imported by the `delta/` package, and `zeta`, which `pyproject.toml` also pins but only the tests and `examples/full_pipeline.py` import. Both are pinned by git commit. CNS is optional.
 - **Depended on by.** UNKNOWN (not inspected here).
 - **Fail behavior.** Closed on bad input and on a corrupt head (`LedgerCorruptError`). Weaker where stated below: tamper evidence needs a checkpoint held outside the writer's reach, `load` drops and reports a torn final line (`recovered_tail`) rather than refusing, and `resolve()` trusts the caller's resolved value and provenance string.
 
