@@ -2,6 +2,8 @@
 
 Records `beta.Decision`s in a hash-chained ledger, tracks outcome obligations, screens cohorts for disparate impact. Version `0.1.0`. Depends on β (git); ζ is also pinned, but only the tests and the example import it. Python ≥ 3.10.
 
+Contents: [Role](#role-within-tack), [1 Position](#1-pipeline-position--role), [2 Scope](#2-full-system-scope--architectural-depth), [3 Non-goals](#3-what-it-does-not-do--non-goals), [4 Status and gaps](#4-brutally-honest-current-status--gaps), [5 Invariants](#5-core-invariants--guarantees), [6 Types](#6-inputs-outputs--type-contracts), [7 Topology and quick start](#7-stack-integration-topology), [CNS connection](#optional-cns-connection).
+
 ## Role Within ≡TACK
 
 - **What it is.** The custody stage of the small reference spine: a hash-chained ledger of `beta.Decision`s, outcome obligations, and a four-fifths cohort screen.
@@ -22,7 +24,7 @@ Status: library, version 0.1.0. EXECUTED 2026-12-09 at `e635b4a`, Python 3.13, i
 α Alpha (Keys) → ζ Zeta (Locks) → β Beta (Decision) → δ Delta (this repo)
 ```
 
-The order above is the design order. CNS's script `chains/spine_run.py` runs all four repos in this order (EXECUTED 2026-11-17: exit 0 against the four mains). observe-perceive's orchestrator does not call them.
+The stages are [`interconnected_alpha`](https://github.com/wking53214/interconnected_alpha), [`interconnected_zeta`](https://github.com/wking53214/interconnected_zeta), [`interconnected_beta`](https://github.com/wking53214/interconnected_beta) and this repository. The order above is the design order. CNS's script `chains/spine_run.py` runs all four repos in this order (EXECUTED 2026-11-17: exit 0 against the four mains). observe-perceive's orchestrator does not call them.
 
 This is where the real-time decision half (α/ζ/β) meets mature obligation and fairness machinery already present in [`sentinel_os`](https://github.com/wking53214/sentinel_os). Domain-blind production custody remains sentinel_os (Postgres, twin, sealed demographic channel). δ is the in-process extract that can consume a `beta.Decision`.
 
@@ -272,6 +274,29 @@ from delta.fairness import CohortDecision, RegulatoryFinding
 Who runs this order: CNS's script `chains/spine_run.py`, not observe-perceive's orchestrator (see section 1 for the evidence).
 
 Production-shaped sibling (not imported): [`sentinel_os`](https://github.com/wking53214/sentinel_os) `outcome_v1.py`, `regulatory_checks.py`, `governance/ledger_postgres.py`.  
+Quick start (checked 2026-12-09, after `pip install -e ".[dev]" cryptography`; delta has no command line, it is a library):
+
+```python
+from datetime import datetime
+from beta import Decision
+from delta import DecisionLedger
+
+ledger = DecisionLedger()
+decision = Decision(
+    entity_id="patient1",
+    decision_id="d1",
+    decision="ESCALATE",
+    timestamp=datetime(2026, 1, 1, 12, 0, 0),
+    confidence=1.0,
+    decision_fingerprint="fp-abc",
+)
+entry = ledger.append(decision)
+checkpoint = ledger.checkpoint()   # keep this where the ledger's writer cannot reach it
+print(ledger.verify_chain_integrity(), ledger.verify_against(checkpoint), len(ledger))  # True True 1
+```
+
+The example needs `alpha`, which delta does not depend on and `pip install` does not fetch. Clone `interconnected_alpha` and run `PYTHONPATH=/path/to/interconnected_alpha python3 examples/full_pipeline.py` (exit 0 on 2026-12-09 with zeta and beta installed from the pins). Without alpha it stops at `ModuleNotFoundError: No module named 'alpha'`.
+
 Example: `examples/full_pipeline.py` (EXECUTED 2026-11-19 against alpha, beta and zeta mains: exit 0). The same four stages run end to end in CNS's `chains/spine_run.py`.
 
 ## Optional CNS connection
