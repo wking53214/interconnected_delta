@@ -11,10 +11,10 @@ Contents: [Role](#role-within-tack), [1 Position](#1-pipeline-position--role), [
 - **Owns.** The ledger, the file store and checkpoint store, obligations and the fairness screen.
 - **Does not own.** Detection (alpha), locks (zeta), decisions (beta), the orchestrator's own ledgers, production custody (sentinel_os), or independent observation of outcomes.
 - **Depends on.** `beta`, imported by the `delta/` package, and `zeta`, which `pyproject.toml` also pins but only the tests and `examples/full_pipeline.py` import. Both are pinned by git commit. CNS is optional.
-- **Depended on by.** UNKNOWN (not inspected here).
+- **Depended on by.** CNS: `chains/spine_run.py` imports `delta`, `delta.cns_connector`, `delta.signing` and `delta.context`, and CNS's `.github/workflows/chains.yml` checks this repository out to run it. SIGNET: `pyproject.toml` pins delta and `tests/test_interop.py` imports `delta.signing`. Reporting: `compas/requirements.txt` pins an older delta commit (`5745b35`) and `compas/tests/test_compas_pipeline.py` imports delta. (Read from those repositories' main branches on 2026-12-10.)
 - **Fail behavior.** Closed on bad input and on a corrupt head (`LedgerCorruptError`). Weaker where stated below: tamper evidence needs a checkpoint held outside the writer's reach, `load` drops and reports a torn final line (`recovered_tail`) rather than refusing, and `resolve()` trusts the caller's resolved value and provenance string.
 
-Status: library, version 0.1.0. EXECUTED 2026-12-09 at `e635b4a`, Python 3.13, in a fresh environment: `pip install -e ".[dev]" cryptography` then `pytest` gives 421 passed, 12 skipped (the twelve need CNS). With the `cns` extra installed (CNS v4.4.0) and `DELTA_REQUIRE_CNS=1`, which is how CI's second job runs, 722 passed and none skipped. Not run: GitHub CI, Python 3.10 to 3.12, an OS-crash or power-loss test.
+Status: library, version 0.1.0. EXECUTED 2026-12-09 at `e635b4a`, Python 3.13, in a fresh environment: `pip install -e ".[dev]" cryptography` then `pytest` gives 421 passed, 12 skipped (the twelve need CNS). With the `cns` extra installed (CNS v4.4.0) and `DELTA_REQUIRE_CNS=1`, which is how CI's second job runs, 722 passed and none skipped. Pinned in `pyproject.toml`: beta `d42475b`, zeta `7069e7f`, CNS `v4.4.0` (the `cns` extra). GitHub CI (`.github/workflows/ci.yml`) runs both jobs on Python 3.10, 3.11, 3.12 and 3.13; run 48411045196 at `fd00b0f` passed all eight jobs with the same counts (421 passed, 12 skipped without CNS; 722 passed with it). Not run: an OS-crash or power-loss test.
 
 ## 1. Pipeline Position & Role
 
@@ -30,14 +30,19 @@ This is where the real-time decision half (α/ζ/β) meets mature obligation and
 
 ## 2. Full System Scope & Architectural Depth
 
-Unlike α/ζ/β (unifying duplicated patterns), δ is mostly **wiring of already-correct machinery** that never had `beta.Decision` as an input.
+Unlike α/ζ/β (unifying duplicated patterns), δ began as **wiring of existing machinery** that never had `beta.Decision` as an input. Most of its code is now new: the ledger grew well past its source, and the store, anchor, signing hook, context check and CNS connector were written here.
 
 | Module | Provenance |
 |---|---|
-| `ledger.py` | Extracted from PERCEIVE `ImmutableAuditLedger` (`perceive_consolidated.py:579-633`): genesis + SHA-256 chain + recompute-to-verify. Generalized from PERCEIVE's entry shape to any `beta.Decision`. |
+| `ledger.py` | Extracted from PERCEIVE `ImmutableAuditLedger` (in PERCEIVE's `recovered/consolidated-2026-06/perceive_consolidated.py`, the class at lines 538-604 as of PERCEIVE commit `05a31cf`): genesis + SHA-256 chain + recompute-to-verify. Generalized from PERCEIVE's entry shape to any `beta.Decision`. |
 | `obligation.py` | Near-verbatim from sentinel_os `outcome_v1.py`: `MaturationRule`, `OutcomeObligation`, OPEN → RESOLVED / ABANDONED / stay-open. Bound to `Decision.decision_fingerprint` instead of a raw ledger row hash. Provenance rule: claims are verified / attested / estimated, never "probably". |
 | `fairness.py` | Extracted from sentinel_os `regulatory_checks.py`: EEOC four-fifths screen (29 CFR 1607.4(D)), a US rule for employment-selection procedures; whether it fits another domain or jurisdiction is the deployer's decision. `CohortDecision` + `check_statistical_outcome_equity`. |
 | `decision_obligations.py` | **New.** `DecisionObligationTracker` adapter. `outcome_v1` operated on generic row dicts. |
+| `store.py` | **New.** `FileLedgerStore` (append-only JSON Lines file, a sink for the ledger), `CheckpointStore` and `reconcile`. Standard library only. |
+| `anchor.py` | **New.** Publishes signed checkpoints, one file each, into a clone of a separate protected repository; `read_anchor`, `check_against_anchor`. Runs no git and holds no key. |
+| `signing.py` | **New.** Builds receipt signing input and calls the deployer's `sign` / `verify` callables. Holds no key. |
+| `context.py` | **New.** Validates the four-field pipeline context (`spine-context/1`). |
+| `cns_connector.py` | **New.** Optional binding of ledger entries and obligations to a CNS verdict; asks for CNS only when called. |
 
 ### Ledger
 
@@ -162,7 +167,7 @@ a separate signer process is the next step.
 by a third party, with inclusion and consistency proofs and a timestamp the log signs, so neither the ledger's writer
 nor the anchor repository's owner can rewrite or back-date what was published.
 
-**Signed lock results upstream.** beta at `9cabc93` can refuse unsigned or badly signed zeta lock results when a
+**Signed lock results upstream.** beta (pinned at `d42475b`) can refuse unsigned or badly signed zeta lock results when a
 checker is plugged in (see interconnected_beta's README). zeta, beta and delta keep their own copies of one set of
 signing rules; `tests/test_signing_rules_shared.py` reads all three and checks they agree byte for byte.
 
@@ -259,7 +264,11 @@ from delta.fairness import CohortDecision, RegulatoryFinding
 `DecisionLedger.snapshot() -> (entries, chain_head, length)`  
 `DecisionLedger.export() -> dict`, `DecisionLedger.from_export(data) -> DecisionLedger`, `delta.verify_export(data, checkpoint=None, *, require_context=None) -> DecisionLedger`  
 `LedgerCheckpoint.to_dict() -> dict`, `LedgerCheckpoint.from_dict(d) -> LedgerCheckpoint`  
-`delta.cns_connector.verification_receipt(ledger, checkpoint, *, context, decision_digest, index=-1) -> dict`
+`delta.cns_connector.verification_receipt(ledger, checkpoint, *, context, decision_digest, index=-1) -> dict`  
+`delta.FileLedgerStore(directory)`, `delta.CheckpointStore(path)`, `delta.reconcile(store, checkpoint_store, *, require_context=False, verify=None) -> dict`  
+`delta.sign_receipt(receipt, sign) -> bytes`, `delta.verify_receipt_signature(receipt, signature, verify) -> bool`  
+`delta.publish_checkpoint(anchor, checkpoint, *, sign, verify, history=None) -> str | None`, `delta.read_anchor(anchor, *, verify) -> list[LedgerCheckpoint]`, `delta.check_against_anchor(ledger, anchor, *, verify) -> dict`  
+`delta.DecisionObligationTracker(maturation_policy=None)`
 
 ## 7. Stack Integration Topology
 
