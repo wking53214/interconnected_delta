@@ -5,15 +5,15 @@ description = "Records beta.Decisions in a hash-chained ledger, tracks outcome o
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
 dependencies = [
-    "zeta @ git+https://github.com/wking53214/interconnected_zeta@7069e7fb7a09236291ae1aa968ad735220f6245a",
-    "beta @ git+https://github.com/wking53214/interconnected_beta@d42475bd230c0eeac2a6f89fc180f2b3a0693adb",
+    "zeta @ git+https://github.com/wking53214/interconnected_zeta@ba6cf8bef88e5fcbad38a4e699cc7b14d570261e",
+    "beta @ git+https://github.com/wking53214/interconnected_beta@e98d156d75176cbbc436e5ceddd8e7416774d18b",
 ]
 
 [project.optional-dependencies]
 # cryptography is not declared here: CI installs it directly for the tests' Ed25519 fixtures (the spine policy forbids it in an extra).
 dev = ["pytest>=7.0"]
 # Optional: lets a LedgerEntry or OutcomeObligation be bound to a CNS verdict (delta.cns_connector). Nothing in delta imports CNS otherwise.
-cns = ["cns @ git+https://github.com/wking53214/CNS.git@v4.4.0"]
+cns = ["cns @ git+https://github.com/wking53214/CNS.git@v4.5.1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

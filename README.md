@@ -167,7 +167,7 @@ a separate signer process is the next step.
 by a third party, with inclusion and consistency proofs and a timestamp the log signs, so neither the ledger's writer
 nor the anchor repository's owner can rewrite or back-date what was published.
 
-**Signed lock results upstream.** beta (pinned at `d42475b`) can refuse unsigned or badly signed zeta lock results when a
+**Signed lock results upstream.** beta (pinned at `e98d156`) can refuse unsigned or badly signed zeta lock results when a
 checker is plugged in (see interconnected_beta's README). zeta, beta and delta keep their own copies of one set of
 signing rules; `tests/test_signing_rules_shared.py` reads all three and checks they agree byte for byte.
 
